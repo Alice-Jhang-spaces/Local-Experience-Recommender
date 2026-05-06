@@ -150,7 +150,15 @@ class RecommenderAgent:
                 )
             response = await chat.send_message_async(tool_responses)
 
-        text = (response.text or "").strip()
+        text = self._extract_text(response)
+        if not text:
+            # Fallback: explicitly ask for the JSON now that tools are done.
+            followup = await chat.send_message_async(
+                "Now respond with ONLY the JSON object: "
+                '{"recommendations":[{"poi_id":"...","reason":"...","score":0.0-1.0}]}. '
+                "Use poi_ids from the search_nearby results you saw."
+            )
+            text = self._extract_text(followup)
         recommendations = self._parse_recommendations(text, candidate_index, req.limit)
 
         # Privacy stat: how many of the user's events fall in this cell
@@ -166,6 +174,24 @@ class RecommenderAgent:
             generated_at=datetime.utcnow(),
             model=settings.gemini_model,
         )
+
+    @staticmethod
+    def _extract_text(response) -> str:
+        """Safely pull text out of a Gemini response without using `.text`.
+
+        The `.text` accessor raises when a candidate contains only function-call
+        or thought parts. We iterate parts manually and concatenate any text.
+        """
+        try:
+            parts = response.candidates[0].content.parts
+        except (AttributeError, IndexError):
+            return ""
+        chunks: list[str] = []
+        for p in parts:
+            t = getattr(p, "text", None)
+            if t:
+                chunks.append(t)
+        return "".join(chunks).strip()
 
     @staticmethod
     def _parse_recommendations(
