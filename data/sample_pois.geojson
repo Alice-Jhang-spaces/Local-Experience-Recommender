@@ -1,0 +1,27 @@
+{
+  "type": "FeatureCollection",
+  "name": "sample_pois",
+  "crs": {"type": "name", "properties": {"name": "EPSG:4326"}},
+  "features": [
+    {"type": "Feature", "properties": {"poi_id": "poi-001", "name": "Blue Bottle Coffee", "category": "cafe", "tags": ["wifi", "quiet", "specialty"]}, "geometry": {"type": "Point", "coordinates": [-122.4194, 37.7793]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-002", "name": "Sightglass Coffee", "category": "cafe", "tags": ["specialty", "industrial"]}, "geometry": {"type": "Point", "coordinates": [-122.4108, 37.7766]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-003", "name": "Tartine Bakery", "category": "bakery", "tags": ["pastry", "popular"]}, "geometry": {"type": "Point", "coordinates": [-122.4244, 37.7614]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-004", "name": "Mission Dolores Park", "category": "park", "tags": ["outdoor", "view", "picnic"]}, "geometry": {"type": "Point", "coordinates": [-122.4276, 37.7596]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-005", "name": "SFMOMA", "category": "museum", "tags": ["art", "indoor"]}, "geometry": {"type": "Point", "coordinates": [-122.4014, 37.7857]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-006", "name": "Ferry Building Marketplace", "category": "market", "tags": ["food", "waterfront"]}, "geometry": {"type": "Point", "coordinates": [-122.3937, 37.7955]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-007", "name": "Zuni Cafe", "category": "restaurant", "tags": ["dinner", "wood-fired"]}, "geometry": {"type": "Point", "coordinates": [-122.4226, 37.7727]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-008", "name": "City Lights Bookstore", "category": "bookstore", "tags": ["indie", "literary"]}, "geometry": {"type": "Point", "coordinates": [-122.4065, 37.7975]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-009", "name": "Coit Tower", "category": "landmark", "tags": ["view", "outdoor"]}, "geometry": {"type": "Point", "coordinates": [-122.4058, 37.8024]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-010", "name": "Smitten Ice Cream", "category": "dessert", "tags": ["ice-cream", "treat"]}, "geometry": {"type": "Point", "coordinates": [-122.4255, 37.7607]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-011", "name": "Philz Coffee Mission", "category": "cafe", "tags": ["pour-over", "casual"]}, "geometry": {"type": "Point", "coordinates": [-122.4218, 37.7659]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-012", "name": "Foreign Cinema", "category": "restaurant", "tags": ["dinner", "ambience"]}, "geometry": {"type": "Point", "coordinates": [-122.4184, 37.7563]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-013", "name": "Heath Ceramics", "category": "shop", "tags": ["design", "ceramics"]}, "geometry": {"type": "Point", "coordinates": [-122.4112, 37.7660]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-014", "name": "Alamo Square", "category": "park", "tags": ["outdoor", "view"]}, "geometry": {"type": "Point", "coordinates": [-122.4348, 37.7763]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-015", "name": "Rintaro", "category": "restaurant", "tags": ["japanese", "izakaya"]}, "geometry": {"type": "Point", "coordinates": [-122.4205, 37.7707]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-016", "name": "Ritual Coffee", "category": "cafe", "tags": ["specialty", "minimal"]}, "geometry": {"type": "Point", "coordinates": [-122.4242, 37.7560]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-017", "name": "Bi-Rite Creamery", "category": "dessert", "tags": ["ice-cream", "popular"]}, "geometry": {"type": "Point", "coordinates": [-122.4254, 37.7615]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-018", "name": "Stable Cafe", "category": "cafe", "tags": ["wifi", "patio", "quiet"]}, "geometry": {"type": "Point", "coordinates": [-122.4117, 37.7544]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-019", "name": "The Castro Theatre", "category": "cinema", "tags": ["historic", "film"]}, "geometry": {"type": "Point", "coordinates": [-122.4350, 37.7609]}},
+    {"type": "Feature", "properties": {"poi_id": "poi-020", "name": "Trick Dog", "category": "bar", "tags": ["cocktails", "design"]}, "geometry": {"type": "Point", "coordinates": [-122.4120, 37.7544]}}
+  ]
+}

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Local Experience Recommender</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .leaflet-container { font-family: inherit; }
+    .pulse { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-7xl mx-auto p-6">
+    <header class="mb-6 flex items-baseline justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Local Experience Recommender</h1>
+        <p class="text-sm text-slate-500">Gemini agent · geo-aware · privacy-preserving</p>
+      </div>
+      <a href="/docs" class="text-sm text-indigo-600 hover:underline">API docs →</a>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <!-- LEFT: form -->
+      <section class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="font-medium">Request</h2>
+
+        <div>
+          <label class="text-xs font-medium text-slate-600 block mb-1">User</label>
+          <select id="userId" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm">
+            <option value="alice">alice (cafe + bakery lover)</option>
+            <option value="bob">bob (museums + restaurants)</option>
+            <option value="__custom__">custom user id…</option>
+          </select>
+          <input id="customUser" placeholder="enter user_id" class="hidden mt-2 w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="text-xs font-medium text-slate-600 block mb-1">Intent (real-time)</label>
+          <input id="intent" value="quiet cafe to work for two hours"
+            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Radius (m)</label>
+            <input id="radius" type="number" value="2000" min="100" max="20000"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Limit</label>
+            <input id="limit" type="number" value="5" min="1" max="20"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-medium text-slate-600 block mb-1">Location (click the map to set)</label>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="lat" type="number" step="0.0001" value="37.7793" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+            <input id="lon" type="number" step="0.0001" value="-122.4194" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <button id="submitBtn"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-medium py-2 rounded-md text-sm">
+          Get recommendations
+        </button>
+
+        <div id="meta" class="hidden text-xs text-slate-500 border-t border-slate-100 pt-3">
+          <div>geohash cell: <span id="metaCell" class="font-mono"></span></div>
+          <div>privacy group size: <span id="metaGroup" class="font-mono"></span></div>
+          <div>model: <span id="metaModel" class="font-mono"></span></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: map + results -->
+      <section class="lg:col-span-3 space-y-6">
+        <div id="map" class="h-[420px] w-full rounded-xl border border-slate-200 shadow-sm"></div>
+
+        <div>
+          <h2 class="font-medium mb-2">Recommendations</h2>
+          <div id="results" class="space-y-3">
+            <p class="text-sm text-slate-500">Submit the form to see suggestions.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="mt-10 text-xs text-slate-400 text-center">
+      POST /recommend · POST /events · GET /users/{id}/history · GET /health
+    </footer>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// ---------- Map ----------
+const map = L.map('map').setView([37.7793, -122.4194], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap', maxZoom: 19,
+}).addTo(map);
+
+let userMarker = L.marker([37.7793, -122.4194], { draggable: true }).addTo(map)
+  .bindTooltip('You', { permanent: true, direction: 'top', offset: [-15, -10] });
+let radiusCircle = L.circle([37.7793, -122.4194], { radius: 2000, color: '#6366f1', weight: 1, fillOpacity: 0.05 }).addTo(map);
+let recMarkers = [];
+
+function syncFromMarker() {
+  const ll = userMarker.getLatLng();
+  $('lat').value = ll.lat.toFixed(4);
+  $('lon').value = ll.lng.toFixed(4);
+  radiusCircle.setLatLng(ll);
+}
+function syncFromInputs() {
+  const lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    userMarker.setLatLng([lat, lon]);
+    radiusCircle.setLatLng([lat, lon]);
+    map.panTo([lat, lon]);
+  }
+}
+userMarker.on('dragend', syncFromMarker);
+map.on('click', (e) => { userMarker.setLatLng(e.latlng); syncFromMarker(); });
+$('lat').addEventListener('change', syncFromInputs);
+$('lon').addEventListener('change', syncFromInputs);
+$('radius').addEventListener('input', () => {
+  const r = parseInt($('radius').value, 10);
+  if (Number.isFinite(r)) radiusCircle.setRadius(r);
+});
+
+// ---------- User select ----------
+$('userId').addEventListener('change', (e) => {
+  $('customUser').classList.toggle('hidden', e.target.value !== '__custom__');
+});
+
+function selectedUserId() {
+  const v = $('userId').value;
+  return v === '__custom__' ? ($('customUser').value.trim() || 'guest') : v;
+}
+
+// ---------- Submit ----------
+$('submitBtn').addEventListener('click', async () => {
+  const btn = $('submitBtn');
+  btn.disabled = true; btn.textContent = 'Thinking…'; btn.classList.add('pulse');
+  $('results').innerHTML = '<p class="text-sm text-slate-500">Agent is calling Gemini and tools…</p>';
+
+  const body = {
+    user_id: selectedUserId(),
+    location: { lat: parseFloat($('lat').value), lon: parseFloat($('lon').value) },
+    intent: $('intent').value || null,
+    radius_m: parseInt($('radius').value, 10),
+    limit: parseInt($('limit').value, 10),
+  };
+
+  try {
+    const r = await fetch('/recommend', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+    render(data);
+  } catch (err) {
+    $('results').innerHTML = `<div class="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md p-3">${err.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Get recommendations'; btn.classList.remove('pulse');
+  }
+});
+
+// ---------- Render ----------
+function render(data) {
+  $('meta').classList.remove('hidden');
+  $('metaCell').textContent = data.geohash_cell;
+  $('metaGroup').textContent = data.privacy_group_size;
+  $('metaModel').textContent = data.model;
+
+  recMarkers.forEach(m => map.removeLayer(m)); recMarkers = [];
+  const recs = data.recommendations || [];
+
+  if (!recs.length) {
+    $('results').innerHTML = '<div class="text-sm text-slate-500">No recommendations returned.</div>';
+    return;
+  }
+
+  $('results').innerHTML = recs.map((rec, i) => {
+    const p = rec.poi;
+    return `
+      <article class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs uppercase tracking-wide text-indigo-600 font-medium">#${i+1} · ${p.category}</div>
+            <h3 class="font-semibold">${escapeHtml(p.name)}</h3>
+            <div class="text-xs text-slate-500 mt-0.5">
+              ${Math.round(p.distance_m)} m away · geohash <span class="font-mono">${p.geohash}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-500">score</div>
+            <div class="text-lg font-semibold text-indigo-600">${rec.score.toFixed(2)}</div>
+          </div>
+        </div>
+        <p class="text-sm text-slate-700 mt-2">${escapeHtml(rec.reason)}</p>
+        ${p.tags && p.tags.length ? `<div class="mt-2 flex flex-wrap gap-1">
+          ${p.tags.map(t => `<span class="text-xs bg-slate-100 text-slate-600 rounded-full px-2 py-0.5">${escapeHtml(t)}</span>`).join('')}
+        </div>` : ''}
+      </article>`;
+  }).join('');
+
+  recs.forEach((rec, i) => {
+    const p = rec.poi;
+    const m = L.marker([p.lat, p.lon]).addTo(map)
+      .bindPopup(`<b>#${i+1} ${escapeHtml(p.name)}</b><br/>${escapeHtml(p.category)} · ${Math.round(p.distance_m)} m<br/><i>${escapeHtml(rec.reason)}</i>`);
+    recMarkers.push(m);
+  });
+  const group = L.featureGroup([userMarker, ...recMarkers]);
+  map.fitBounds(group.getBounds().pad(0.2));
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
